@@ -2,10 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { getBridge } from '../bridge/NativeBridge';
 import { usePermissions } from '../hooks/useDeviceState';
 import { sanitizeLayout, useLayout } from '../store/layout';
-import { DEFAULT_SETTINGS, useSettings, type Settings } from '../store/settings';
+import {
+  DEFAULT_SETTINGS,
+  resolveTheme,
+  THEME_PRESETS,
+  themeAccent,
+  useSettings,
+  type Settings,
+} from '../store/settings';
 import { useUi } from '../store/ui';
 import { useWidgets } from '../store/widgets';
-import { WALLPAPER_PRESETS } from './Wallpaper';
+import { WALLPAPER_FOR_THEME, WALLPAPER_PRESETS } from './Wallpaper';
 
 const ANIMATION_LABELS: Record<string, string> = { '0': 'Off', '0.5': 'Fast', '1': 'Normal', '1.5': 'Slow' };
 
@@ -32,7 +39,10 @@ export function SettingsPanel() {
   const widgets = useWidgets((state) => state.instances);
   const permissions = usePermissions();
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [tab, setTab] = useState<'appearance' | 'market' | 'permissions' | 'layout'>('appearance');
+  const [shortcutLabel, setShortcutLabel] = useState('');
+  const [shortcutUrl, setShortcutUrl] = useState('');
+  const [shortcutSettings, setShortcutSettings] = useState('app');
+  const [tab, setTab] = useState<'appearance' | 'market' | 'permissions' | 'layout' | 'shortcuts'>('appearance');
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -105,7 +115,7 @@ export function SettingsPanel() {
           <button type="button" className="icon-button" aria-label="Close settings" onClick={() => setOpen(false)}>✕</button>
         </header>
         <div className="settings__tabs" role="tablist" aria-label="Settings sections">
-          {(['appearance', 'market', 'permissions', 'layout'] as const).map((name) => (
+          {(['appearance', 'market', 'permissions', 'layout', 'shortcuts'] as const).map((name) => (
             <button
               key={name}
               type="button"
@@ -121,13 +131,41 @@ export function SettingsPanel() {
         <div className="settings__body">
           {tab === 'appearance' ? (
             <>
-              <Row label="Theme">
-                <select value={settings.theme} onChange={(event) => set('theme', event.target.value as Settings['theme'])}>
-                  <option value="dark">Dark</option>
-                  <option value="light">Light</option>
-                  <option value="auto">Auto</option>
-                </select>
-              </Row>
+              <div className="settings-row settings-row--stack">
+                <span className="settings-row__text">
+                  <span>Theme</span>
+                  <em>Picking a theme also sets its accent colour</em>
+                </span>
+                <div className="theme-grid" role="radiogroup" aria-label="Theme">
+                  {THEME_PRESETS.map((preset) => {
+                    const active = settings.theme === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        aria-label={`${preset.label}: ${preset.hint}`}
+                        className={`theme-card ${active ? 'is-active' : ''}`}
+                        onClick={() =>
+                          patch({
+                            theme: preset.id,
+                            accent: themeAccent(preset.id),
+                            // Keep a custom image; otherwise follow the theme's gradient.
+                            ...(settings.wallpaperKind === 'gradient'
+                              ? { wallpaperValue: WALLPAPER_FOR_THEME[resolveTheme(preset.id)] }
+                              : {}),
+                          })
+                        }
+                      >
+                        <span className={`theme-swatch theme-swatch--${preset.id}`} aria-hidden="true" />
+                        <span className="theme-card__label">{preset.label}</span>
+                        <span className="theme-card__hint">{preset.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <Row label="Accent colour">
                 <input type="color" value={settings.accent} onChange={(event) => set('accent', event.target.value)} />
               </Row>
@@ -181,6 +219,12 @@ export function SettingsPanel() {
               <Row label="Reduce motion" hint="Also follows the system setting">
                 <input type="checkbox" checked={settings.reduceMotion} onChange={(event) => set('reduceMotion', event.target.checked)} />
               </Row>
+              <Row label="Haptic feedback" hint="Vibrate on launches and actions">
+                <input type="checkbox" checked={settings.haptics} onChange={(event) => set('haptics', event.target.checked)} />
+              </Row>
+              <Row label="Sound effects" hint="Short beeps for actions">
+                <input type="checkbox" checked={settings.sounds} onChange={(event) => set('sounds', event.target.checked)} />
+              </Row>
             </>
           ) : null}
 
@@ -216,6 +260,14 @@ export function SettingsPanel() {
                   step={5}
                   value={Math.round(settings.refreshIntervalMs / 1000)}
                   onChange={(event) => set('refreshIntervalMs', Number(event.target.value) * 1000)}
+                />
+              </Row>
+              <Row label="Update endpoint" hint="JSON { version, url }">
+                <input
+                  type="url"
+                  placeholder="https://example.com/aurora/version.json"
+                  value={settings.updateEndpoint}
+                  onChange={(event) => set('updateEndpoint', event.target.value)}
                 />
               </Row>
               <p className="settings__note">
@@ -329,6 +381,74 @@ export function SettingsPanel() {
               <p className="settings__note">
                 Export includes settings, pages, dock, hidden apps and widget definitions. Import validates every item.
                 Defaults: theme {DEFAULT_SETTINGS.theme}, grid {DEFAULT_SETTINGS.gridCols}×{DEFAULT_SETTINGS.gridRows}.
+              </p>
+            </>
+          ) : null}
+          {tab === 'shortcuts' ? (
+            <>
+              <h3>Add shortcut to home screen</h3>
+              <Row label="Label">
+                <input value={shortcutLabel} onChange={(event) => setShortcutLabel(event.target.value)} placeholder="My shortcut" />
+              </Row>
+              <div className="settings__buttons">
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    const label = shortcutLabel.trim() || 'Phone settings';
+                    layout.dispatch({ type: 'addShortcut', page: 0, shortcut: { target: 'settings', label, value: shortcutSettings } });
+                    setShortcutLabel('');
+                    toast('Settings shortcut added');
+                  }}
+                >
+                  Add phone settings shortcut
+                </button>
+                <select value={shortcutSettings} onChange={(event) => setShortcutSettings(event.target.value)}>
+                  <option value="app">App info</option>
+                  <option value="wifi">Wi-Fi</option>
+                  <option value="bluetooth">Bluetooth</option>
+                  <option value="display">Display</option>
+                  <option value="sound">Sound</option>
+                  <option value="notifications">Notifications</option>
+                  <option value="location">Location</option>
+                  <option value="permissions">Permissions</option>
+                </select>
+              </div>
+              <Row label="Web URL">
+                <input type="url" value={shortcutUrl} onChange={(event) => setShortcutUrl(event.target.value)} placeholder="https://example.com" />
+              </Row>
+              <div className="settings__buttons">
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    const url = shortcutUrl.trim();
+                    if (!url) { toast('Enter a URL'); return; }
+                    let host = url;
+                    try { host = new URL(url).hostname || url; } catch { host = url; }
+                    const label = shortcutLabel.trim() || host;
+                    layout.dispatch({ type: 'addShortcut', page: 0, shortcut: { target: 'web', label, value: url } });
+                    setShortcutUrl('');
+                    setShortcutLabel('');
+                    toast('Web shortcut added');
+                  }}
+                >
+                  Add web shortcut
+                </button>
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => {
+                    layout.dispatch({ type: 'addShortcut', page: 0, shortcut: { target: 'allApps', label: shortcutLabel.trim() || 'All apps' } });
+                    setShortcutLabel('');
+                    toast('All apps shortcut added');
+                  }}
+                >
+                  Add All apps shortcut
+                </button>
+              </div>
+              <p className="settings__note">
+                Shortcuts appear on the home screen. Drag them like apps. Web shortcuts open in your browser.
               </p>
             </>
           ) : null}

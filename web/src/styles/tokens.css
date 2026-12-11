@@ -42,6 +42,83 @@
   --danger: #c22f52;
 }
 
+/* ------------------------------------------------------------ fluorescent */
+/* Black canvas, acid-lime highlight. Text stays near-white for 4.5:1+ contrast. */
+:root[data-theme='fluorescent'] {
+  --bg: #030603;
+  --text: #edffe0;
+  --text-muted: #b3d69c;
+  --text-faint: #8fae7d;
+  --panel: rgba(10, 26, 12, 0.72);
+  --panel-solid: #0a1a0c;
+  --panel-strong: rgba(14, 38, 18, 0.9);
+  --border: rgba(198, 255, 46, 0.16);
+  --border-strong: rgba(198, 255, 46, 0.3);
+  --ok: #7dffb2;
+  --danger: #ff5c8a;
+  --warn: #e8ff5c;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  --accent: #c6ff2e;
+  --accent-soft: rgba(198, 255, 46, 0.22);
+}
+
+/* ---------------------------------------------------------------- vibrant */
+:root[data-theme='vibrant'] {
+  --bg: #0a0410;
+  --text: #fdeaff;
+  --text-muted: #d8b6e8;
+  --text-faint: #b291c6;
+  --panel: rgba(38, 12, 48, 0.74);
+  --panel-solid: #26102f;
+  --panel-strong: rgba(52, 16, 64, 0.9);
+  --border: rgba(255, 61, 191, 0.18);
+  --border-strong: rgba(255, 61, 191, 0.32);
+  --ok: #4dffd2;
+  --danger: #ff4b6e;
+  --warn: #ffd166;
+  --shadow: 0 18px 50px rgba(20, 0, 30, 0.65);
+  --accent: #ff3dbf;
+  --accent-soft: rgba(255, 61, 191, 0.22);
+}
+
+/* ----------------------------------------------------------------- sunset */
+:root[data-theme='sunset'] {
+  --bg: #120805;
+  --text: #ffece1;
+  --text-muted: #e5b9a3;
+  --text-faint: #c39680;
+  --panel: rgba(42, 20, 14, 0.74);
+  --panel-solid: #2a140e;
+  --panel-strong: rgba(58, 26, 16, 0.9);
+  --border: rgba(255, 122, 26, 0.18);
+  --border-strong: rgba(255, 122, 26, 0.32);
+  --ok: #7de2b0;
+  --danger: #ff5f6d;
+  --warn: #ffd166;
+  --shadow: 0 18px 50px rgba(30, 10, 0, 0.6);
+  --accent: #ff7a1a;
+  --accent-soft: rgba(255, 122, 26, 0.22);
+}
+
+/* ------------------------------------------------------------------ ocean */
+:root[data-theme='ocean'] {
+  --bg: #02080f;
+  --text: #e6f7ff;
+  --text-muted: #a6c9de;
+  --text-faint: #7fa6bd;
+  --panel: rgba(8, 28, 44, 0.74);
+  --panel-solid: #081c2c;
+  --panel-strong: rgba(10, 38, 58, 0.9);
+  --border: rgba(34, 211, 238, 0.18);
+  --border-strong: rgba(34, 211, 238, 0.32);
+  --ok: #3ef0c0;
+  --danger: #ff6b8a;
+  --warn: #ffd166;
+  --shadow: 0 18px 50px rgba(0, 10, 20, 0.6);
+  --accent: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.22);
+}
+
 * {
   box-sizing: border-box;
 }

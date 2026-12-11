@@ -217,25 +217,27 @@ class SystemInfoReader(private val context: Context) {
     }
 
     /** @return whole-device CPU load or null when /proc/stat is restricted. */
-    private fun readProcStat(): Double? = try {
-        val line = java.io.File("/proc/stat").readLines().firstOrNull() ?: return null
-        val parts = line.trim().split(Regex("\\s+"))
-        if (parts.size < 5) return null
-        val idle = parts[4].toDouble()
-        val total = parts.drop(1).take(8).sumOf { it.toDoubleOrNull() ?: 0.0 }
-        if (lastProcTotal > 0 && total > lastProcTotal) {
-            val dTotal = total - lastProcTotal
-            val dIdle = idle - lastProcIdle
-            lastProcTotal = total
-            lastProcIdle = idle
-            ((dTotal - dIdle) / dTotal * 100.0).coerceIn(0.0, 100.0)
-        } else {
-            lastProcTotal = total
-            lastProcIdle = idle
+    private fun readProcStat(): Double? {
+        return try {
+            val line = java.io.File("/proc/stat").readLines().firstOrNull() ?: return null
+            val parts = line.trim().split(Regex("\\s+"))
+            if (parts.size < 5) return null
+            val idle = parts[4].toDouble()
+            val total = parts.drop(1).take(8).sumOf { it.toDoubleOrNull() ?: 0.0 }
+            if (lastProcTotal > 0 && total > lastProcTotal) {
+                val dTotal = total - lastProcTotal
+                val dIdle = idle - lastProcIdle
+                lastProcTotal = total
+                lastProcIdle = idle
+                ((dTotal - dIdle) / dTotal * 100.0).coerceIn(0.0, 100.0)
+            } else {
+                lastProcTotal = total
+                lastProcIdle = idle
+                null
+            }
+        } catch (e: Exception) {
             null
         }
-    } catch (e: Exception) {
-        null
     }
 
     fun hasUsageAccess(): Boolean = try {

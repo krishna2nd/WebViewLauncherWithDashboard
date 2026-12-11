@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getBridge } from '../bridge/NativeBridge';
 import { useRuntime } from '../state/RuntimeContext';
-import { useSettings } from '../store/settings';
+import { resolveScheme, useSettings } from '../store/settings';
 import type { WidgetPermission } from './types';
 import {
   buildSandboxDocument,
@@ -49,7 +49,7 @@ export function HtmlWidget({
   showConsole: boolean;
 }) {
   const runtime = useRuntime();
-  const theme = useSettings((s) => resolveThemeName(s.theme));
+  const theme = useSettings((s) => resolveScheme(s.theme));
   const html = String(config.html ?? '<p style="padding:12px">Paste HTML in the widget editor.</p>');
   const permissions = useMemo(() => parsePermissions(config, granted), [config, granted]);
   const [token] = useState(createToken);
@@ -213,8 +213,3 @@ export function HtmlWidget({
   );
 }
 
-function resolveThemeName(mode: 'dark' | 'light' | 'auto'): 'dark' | 'light' {
-  if (mode !== 'auto') return mode;
-  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-}

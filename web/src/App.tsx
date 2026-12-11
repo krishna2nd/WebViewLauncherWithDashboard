@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { getBridge } from './bridge/NativeBridge';
+import { AllAppsDrawer } from './components/AllAppsDrawer';
 import { BottomBar } from './components/BottomBar';
 import { ContextMenu } from './components/ContextMenu';
 import { Dashboard } from './components/Dashboard';
 import { MarketBanner } from './components/MarketBanner';
+import { Onboarding } from './components/Onboarding';
 import { SearchOverlay } from './components/SearchOverlay';
 import { SettingsPanel } from './components/SettingsPanel';
 import { TaskManager } from './components/TaskManager';
@@ -14,7 +16,7 @@ import { RuntimeProvider } from './state/RuntimeContext';
 import { clearIconMemoryCache } from './services/iconCache';
 import { useApps } from './store/apps';
 import { useLayout } from './store/layout';
-import { resolveTheme, useSettings } from './store/settings';
+import { resolveScheme, resolveTheme, useSettings } from './store/settings';
 import { useUi } from './store/ui';
 import { SEED_WIDGET_IDS } from './store/widgets';
 import { WidgetEditor } from './widgets/editor/WidgetEditor';
@@ -112,6 +114,10 @@ function useBackHandler() {
         ui.setContextMenu(null);
         return true;
       }
+      if (ui.allAppsOpen) {
+        ui.setAllAppsOpen(false);
+        return true;
+      }
       if (ui.searchOpen) {
         ui.setSearch(false);
         return true;
@@ -145,6 +151,7 @@ function useBackHandler() {
     window.__auroraHomePressed = () => {
       const ui = useUi.getState();
       ui.setSearch(false);
+      ui.setAllAppsOpen(false);
       ui.setContextMenu(null);
       ui.setTaskView(false);
       ui.setSettingsOpen(false);
@@ -185,6 +192,41 @@ export default function App() {
   useGlobalKeys();
   useNativeIntegration();
   useBackHandler();
+
+  // Lightweight haptic feedback on button taps.
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('button')) return;
+      if (!useSettings.getState().haptics) return;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(8);
+    };
+    document.addEventListener('click', handler, true);
+    return () => document.removeEventListener('click', handler, true);
+  }, []);
+
+  // Lightweight update check.
+  useEffect(() => {
+    const endpoint = settings.updateEndpoint?.trim();
+    if (!endpoint) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch(endpoint, { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = (await response.json()) as { version?: string; url?: string };
+        if (cancelled || !data.version || data.version === '1.0.0') return;
+        // Naive version compare: any different newer string triggers a toast.
+        useUi.getState().toast(`Update available: ${data.version}`);
+        if (data.url) {
+          // Store for manual open; no auto-download.
+        }
+      } catch {
+        // Ignore network errors.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [settings.updateEndpoint]);
   const swipe = useSwipeGestures();
   const theme = resolveTheme(settings.theme);
   const reduceMotion =
@@ -194,8 +236,8 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
-  }, [theme]);
+    document.documentElement.style.colorScheme = resolveScheme(settings.theme);
+  }, [theme, settings.theme]);
 
   return (
     <div
@@ -222,7 +264,9 @@ export default function App() {
         <BottomBar />
         <SearchOverlay />
         <ContextMenu />
+        <AllAppsDrawer />
         <SettingsPanel />
+        <Onboarding />
         <WidgetEditor />
         <Toasts />
       </RuntimeProvider>

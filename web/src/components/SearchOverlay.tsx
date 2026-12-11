@@ -120,6 +120,34 @@ export function SearchOverlay() {
             ))
           )}
         </ul>
+        {query.trim() ? (
+          <div className="search-panel__web">
+            <button
+              type="button"
+              className="search-result"
+              onClick={() => {
+                setSearch(false);
+                void getBridge().request('openUrl', { url: `https://www.google.com/search?q=${encodeURIComponent(query.trim())}` });
+              }}
+            >
+              <span className="search-result__icon" aria-hidden="true">🌐</span>
+              <span>Search the web for “{query.trim()}”</span>
+            </button>
+            {/^https?:\/\//i.test(query.trim()) ? (
+              <button
+                type="button"
+                className="search-result"
+                onClick={() => {
+                  setSearch(false);
+                  void getBridge().request('openUrl', { url: query.trim() });
+                }}
+              >
+                <span className="search-result__icon" aria-hidden="true">↗</span>
+                <span>Open {query.trim()}</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <footer className="search-panel__footer">
           <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
           <span><kbd>Enter</kbd> open</span>

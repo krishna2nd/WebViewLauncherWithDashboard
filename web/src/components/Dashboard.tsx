@@ -207,6 +207,7 @@ export function Dashboard() {
     (item: LayoutItem): string => {
       if (item.kind === 'app') return apps.find((app) => app.packageName === item.packageName)?.label ?? item.packageName;
       if (item.kind === 'folder') return item.name;
+      if (item.kind === 'shortcut') return item.label;
       return useWidgets.getState().instances.find((instance) => instance.id === item.widgetId)?.title ?? 'Widget';
     },
     [apps],
@@ -240,6 +241,12 @@ export function Dashboard() {
       if (!item) return;
       if (item.kind === 'app') launch(item.packageName);
       else if (item.kind === 'folder') setOpenFolderId(item.id);
+      else if (item.kind === 'shortcut') {
+        const sc = item as { target: string; value?: string };
+        if (sc.target === 'allApps') useUi.getState().setAllAppsOpen(true);
+        else if (sc.target === 'settings') void getBridge().request('openSettings', { type: (sc.value ?? 'app') as any }).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not open settings'));
+        else if (sc.target === 'web' && sc.value) void getBridge().request('openUrl', { url: sc.value }).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not open link'));
+      }
       else if (editMode) setWidgetEditor({ mode: 'edit', instanceId: item.widgetId });
     },
   });
@@ -432,6 +439,50 @@ export function Dashboard() {
                           </span>
                           <span className="app-tile__label">{item.name}</span>
                         </button>
+                      </div>
+                    );
+                  }
+                  if (item.kind === 'shortcut') {
+                    const sc = item as { id: string; target: string; label: string; value?: string };
+                    const icon = sc.target === 'settings' ? '⚙' : sc.target === 'allApps' ? '◫' : '🌐';
+                    let favicon: string | null = null;
+                    if (sc.target === 'web' && sc.value) {
+                      try { favicon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(sc.value).hostname)}&sz=64`; } catch { favicon = null; }
+                    }
+                    return (
+                      <div
+                        key={item.id}
+                        className={`app-tile ${editMode ? 'is-editing' : ''}`}
+                        style={{ ['--icon-size' as string]: `${iconSize}px`, ['--i' as string]: itemIndex }}
+                        data-item-id={item.id}
+                        data-focus-index={itemIndex}
+                      >
+                        <button
+                          type="button"
+                          className="app-tile__button"
+                          tabIndex={editMode ? -1 : focus.tabIndexFor(itemIndex)}
+                          aria-label={sc.label}
+                          onClick={() => {
+                            if (sc.target === 'allApps') useUi.getState().setAllAppsOpen(true);
+                            else if (sc.target === 'settings') void getBridge().request('openSettings', { type: (sc.value ?? 'app') as any }).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not open settings'));
+                            else if (sc.target === 'web' && sc.value) void getBridge().request('openUrl', { url: sc.value }).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not open link'));
+                          }}
+                          onContextMenu={(event) => {
+                            event.preventDefault();
+                          }}
+                        >
+                          <span className="app-tile__icon">
+                            {favicon ? <img src={favicon} alt="" width={iconSize} height={iconSize} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /> : <span className="app-tile__placeholder" aria-hidden="true">{icon}</span>}
+                          </span>
+                          <span className="app-tile__label">{sc.label}</span>
+                        </button>
+                        {editMode ? (
+                          <div className="app-tile__edit">
+                            <button type="button" className="icon-button" aria-label={`Remove ${sc.label}`} onClick={() => dispatch({ type: 'remove', page: pageIndex, id: item.id })}>✕</button>
+                            <button type="button" className="icon-button" aria-label={`Move ${sc.label} left`} onClick={() => dispatch({ type: 'move', from: { page: pageIndex, index: itemIndex }, to: { page: pageIndex, index: itemIndex - 1 } })}>‹</button>
+                            <button type="button" className="icon-button" aria-label={`Move ${sc.label} right`} onClick={() => dispatch({ type: 'move', from: { page: pageIndex, index: itemIndex }, to: { page: pageIndex, index: itemIndex + 1 } })}>›</button>
+                          </div>
+                        ) : null}
                       </div>
                     );
                   }

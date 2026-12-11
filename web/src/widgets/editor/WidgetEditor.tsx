@@ -4,7 +4,7 @@ import { useUi } from '../../store/ui';
 import { useWidgets } from '../../store/widgets';
 import { getWidgetDefinition, WIDGET_CATALOG } from '../registry';
 import { HtmlWidget } from '../HtmlWidget';
-import { HTML_TEMPLATE_GALLERY, WATCHLIST_TEMPLATE } from '../sandbox/templates';
+import { HTML_TEMPLATE_GALLERY, SCRAPE_TEMPLATE, WATCHLIST_TEMPLATE } from '../sandbox/templates';
 import type { SettingsField, WidgetConfigValue, WidgetPermission } from '../types';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
@@ -115,6 +115,7 @@ export function WidgetEditor() {
   const [permissions, setPermissions] = useState<WidgetPermission[]>(editing?.permissions ?? ['tick']);
   const [showPreview, setShowPreview] = useState(true);
   const [importText, setImportText] = useState('');
+  const [scrapeUrl, setScrapeUrl] = useState('https://');
 
   useEffect(() => {
     if (!editor) return;
@@ -249,6 +250,45 @@ export function WidgetEditor() {
                     <button type="button" className="template" onClick={() => setConfig((prev) => ({ ...prev, html: WATCHLIST_TEMPLATE }))}>
                       <strong>Blank start</strong>
                       <span>Simple watchlist skeleton</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="field">
+                  <span>Web scrape wizard</span>
+                  <p style={{ fontSize: 12, opacity: 0.7, margin: '4px 0' }}>
+                    Enter an HTTPS URL. Aurora fetches it through the native bridge (CORS-free) and renders the response.
+                  </p>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://api.example.com/data"
+                    value={scrapeUrl}
+                    onChange={(event) => setScrapeUrl(event.target.value)}
+                  />
+                  <div className="settings__buttons" style={{ marginTop: 6 }}>
+                    <button
+                      type="button"
+                      className="button button--small"
+                      disabled={!scrapeUrl.startsWith('https://')}
+                      onClick={() => {
+                        const html = SCRAPE_TEMPLATE.replace('https://api.example.com/data', scrapeUrl);
+                        setConfig((prev) => ({ ...prev, html, permissions: 'tick,network:fetch' }));
+                        setPermissions(['tick', 'network:fetch']);
+                        toast('Scrape template inserted');
+                      }}
+                    >
+                      Insert scrape template
+                    </button>
+                    <button
+                      type="button"
+                      className="button button--small"
+                      onClick={() => {
+                        setConfig((prev) => ({ ...prev, permissions: 'tick,network:fetch' }));
+                        setPermissions((prev) => Array.from(new Set([...prev, 'network:fetch', 'tick'])));
+                        toast('network:fetch enabled');
+                      }}
+                    >
+                      Enable fetch permission
                     </button>
                   </div>
                 </div>

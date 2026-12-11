@@ -49,6 +49,8 @@ view, a widget framework with a sandboxed HTML widget, and a settings panel.
 │       │   ├── receivers/…                package + system state
 │       │   └── util/…                     apps/icons, device state, HTTPS
 │       └── res/…
+├── dist/                        prebuilt debug APK
+├── tools/android-setup.sh       downloads JDK 17 + Android SDK into /tmp
 ├── build.gradle.kts, settings.gradle.kts, gradle.properties
 ├── gradle/wrapper/gradle-wrapper.properties
 └── web/                         React + TS project
@@ -92,8 +94,32 @@ exists. `npm run build` writes the bundle to `app/src/main/assets/web`.
 4. Press Home. The WEB bundle loads from
    `https://appassets.androidplatform.net/assets/web/index.html`, never `file://`.
 
-The native module was written here but **not compiled in this environment**
-(no Android SDK was available). Gradle/Gradle wrapper binaries are not included.
+The Gradle wrapper binaries are not committed. Android Studio creates them on
+first sync, or run `gradle wrapper --gradle-version 8.9` with Gradle installed.
+
+### Prebuilt APK
+
+A debug APK is built and checked into `dist/`:
+
+```
+dist/aurora-launcher-with-dashboard-debug.apk   ≈ 2.3 MB
+```
+
+Install it on a device or emulator with USB debugging on:
+
+```bash
+adb install -r dist/aurora-launcher-with-dashboard-debug.apk
+adb shell cmd package set-home-activity com.aurora.launcher/.MainActivity
+```
+
+It is a **debug** build: it is signed with the Android debug key and WebView
+remote debugging is enabled. Do not ship it to a store. For release, use
+Android Studio → Build → Generate Signed Bundle / APK.
+
+This APK was produced in this workspace with JDK 17, Gradle 8.9, AGP 8.5.2 and
+Android SDK 35 (`tools/android-setup.sh` downloads that toolchain into `/tmp`).
+The Kotlin sources compile, but the app was **not run on a device here**, so
+launcher behaviour on a real phone is still unverified.
 
 ### Web bundle size (measured by `npm run build`)
 
@@ -111,6 +137,30 @@ The native module was written here but **not compiled in this environment**
 Budget was 300 kB gzip excluding widget libraries. No UI framework, no animation
 library (CSS transitions and the Web Animations-compatible CSS keyframes only).
 
+## Themes
+
+Seven themes are built in. Pick one in Settings → Appearance → Theme.
+
+| Theme | Look | Scheme |
+|---|---|---|
+| Dark | Deep navy glass, violet accent | dark |
+| Light | Daylight wallpaper, indigo accent | light |
+| Fluorescent | Neon lime and cyan on black | dark |
+| Vibrant | Hot magenta and violet | dark |
+| Sunset | Orange and rose glow | dark |
+| Ocean | Cyan and deep blue | dark |
+| Auto | Follows the system light/dark setting | light or dark |
+
+- Each preset sets its own accent colour. You can then pick a custom accent.
+- A theme also selects its matching gradient wallpaper. A custom HTTPS
+  wallpaper image is kept when you change theme.
+- Colours live in `web/src/styles/tokens.css` as `:root[data-theme='…']` blocks.
+  Presets are listed in `THEME_PRESETS` in `web/src/store/settings.ts`.
+- Widgets and the WebView only need a light or dark scheme, so
+  `resolveScheme()` maps every theme to one of the two.
+- `resolveTheme()` returns the name for `data-theme`; the launcher root and
+  `<html>` both get it, and `color-scheme` follows the light/dark scheme.
+
 ## Permissions and what each one enables
 
 | Permission | Why | If denied |
@@ -124,6 +174,25 @@ library (CSS transitions and the Web Animations-compatible CSS keyframes only).
 
 The permission guide is a native screen: Bridge → `openSettings("permissions")`,
 or Settings → Permissions → Permission guide.
+
+## TV and Android 11 compatibility
+
+- The manifest declares `android.hardware.touchscreen` and `android.software.leanback` as optional, so the APK installs on Android TV. `MainActivity` is a `LEANBACK_LAUNCHER` activity and ships a 320×180 `res/drawable/banner.xml` TV banner.
+- D-pad/remote navigation uses the same arrow-key spatial navigator as keyboard input; Enter activates the focused tile.
+- minSdk is 26 (Android 8), so Android 11 (API 30) devices are supported; version-gated APIs (`BLUETOOTH_CONNECT`, `NEARBY_WIFI_DEVICES`) are guarded with `Build.VERSION` checks.
+- Icon size, grid columns and grid rows are adjustable in Settings → Appearance; changes apply to the grid, folders and dock.
+
+## All apps and shortcuts
+
+- The bottom bar has an **Apps** button (◫) that opens a searchable drawer listing every
+  installed app. Tap an app to launch it; long-press/right-click for app actions.
+- Settings → **Shortcuts** lets you add shortcuts to the home screen:
+  - Phone settings shortcuts (Wi-Fi, Bluetooth, Display, Sound, Notifications, Location,
+    Permissions, App info).
+  - Web shortcuts (HTTPS URL) that open in the browser; a favicon is fetched when available.
+  - An "All apps" shortcut that opens the drawer.
+- Shortcuts render as normal tiles: drag, move and remove them in edit mode. Web shortcuts
+  use the `openUrl` bridge; settings shortcuts use `openSettings`.
 
 ## Setting Aurora as the default launcher
 
@@ -183,6 +252,11 @@ store and persisted to `localStorage`; Settings → Layout exports/imports the
 whole layout and widget definitions as JSON.
 
 ## Custom HTML/JS widgets
+
+The widget editor now includes a **Web scrape wizard**: enter an HTTPS URL, insert
+the scrape template, and Aurora fetches it through the native bridge (CORS-free)
+and renders the response as JSON or text. The `network:fetch` permission is
+enabled by the wizard.
 
 Open Edit → Add widget → *HTML / JS widget*, or edit the seeded **Watchlist**
 widget. The editor has a template gallery (watchlist, system stats, iframe

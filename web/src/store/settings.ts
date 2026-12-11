@@ -1,8 +1,34 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type ThemeMode = 'dark' | 'light' | 'auto';
+export type ThemeMode = 'dark' | 'light' | 'auto' | 'fluorescent' | 'vibrant' | 'sunset' | 'ocean';
+export type ResolvedTheme = Exclude<ThemeMode, 'auto'>;
+export type ThemeScheme = 'dark' | 'light';
 export type BannerPosition = 'top' | 'bottom' | 'hidden';
+
+export interface ThemePreset {
+  id: ThemeMode;
+  label: string;
+  hint: string;
+  scheme: ThemeScheme;
+  /** Default accent applied when the preset is selected. */
+  accent: string;
+}
+
+/** Every selectable theme. `scheme` is what the WebView and widgets use. */
+export const THEME_PRESETS: ThemePreset[] = [
+  { id: 'dark', label: 'Dark', hint: 'Deep navy glass', scheme: 'dark', accent: '#7c5cff' },
+  { id: 'light', label: 'Light', hint: 'Soft daylight', scheme: 'light', accent: '#5b3df5' },
+  { id: 'fluorescent', label: 'Fluorescent', hint: 'Neon lime on black', scheme: 'dark', accent: '#c6ff2e' },
+  { id: 'vibrant', label: 'Vibrant', hint: 'Hot magenta and violet', scheme: 'dark', accent: '#ff3dbf' },
+  { id: 'sunset', label: 'Sunset', hint: 'Orange and rose glow', scheme: 'dark', accent: '#ff7a1a' },
+  { id: 'ocean', label: 'Ocean', hint: 'Cyan and deep blue', scheme: 'dark', accent: '#22d3ee' },
+  { id: 'auto', label: 'Auto', hint: 'Follows the system', scheme: 'dark', accent: '#7c5cff' },
+];
+
+const THEME_SCHEMES: Record<ThemeMode, ThemeScheme> = Object.fromEntries(
+  THEME_PRESETS.map((preset) => [preset.id, preset.scheme]),
+) as Record<ThemeMode, ThemeScheme>;
 
 export interface Settings {
   theme: ThemeMode;
@@ -23,6 +49,10 @@ export interface Settings {
   marketEndpoint: string;
   marketApiKey: string;
   reduceMotion: boolean;
+  onboarded: boolean;
+  haptics: boolean;
+  sounds: boolean;
+  updateEndpoint: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,6 +73,10 @@ export const DEFAULT_SETTINGS: Settings = {
   marketEndpoint: '',
   marketApiKey: '',
   reduceMotion: false,
+  onboarded: false,
+  haptics: true,
+  sounds: false,
+  updateEndpoint: '',
 };
 
 interface SettingsState extends Settings {
@@ -64,8 +98,19 @@ export const useSettings = create<SettingsState>()(
   ),
 );
 
-export function resolveTheme(mode: ThemeMode): 'dark' | 'light' {
-  if (mode !== 'auto') return mode;
+/** Returns the light/dark scheme for a mode; `auto` reads the system setting. */
+export function resolveScheme(mode: ThemeMode): ThemeScheme {
+  if (mode !== 'auto') return THEME_SCHEMES[mode] ?? 'dark';
   if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
+/** Returns the theme name that goes on `data-theme`. */
+export function resolveTheme(mode: ThemeMode): ResolvedTheme {
+  return mode === 'auto' ? resolveScheme(mode) : (mode as ResolvedTheme);
+}
+
+/** Default accent colour for a theme preset. */
+export function themeAccent(mode: ThemeMode): string {
+  return THEME_PRESETS.find((preset) => preset.id === mode)?.accent ?? '#7c5cff';
 }

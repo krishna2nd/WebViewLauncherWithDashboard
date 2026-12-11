@@ -106,9 +106,50 @@ export interface TemplateEntry {
   config: { html: string; permissions: string };
 }
 
+export const SCRAPE_TEMPLATE = `<style>
+  .wrap { padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+  .head { display:flex; justify-content:space-between; font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.6; }
+  .url { font-size:10px; opacity:.5; word-break:break-all; }
+  .status { font-size:11px; }
+  .ok { color:#38e1b0; } .err { color:#ff6b8a; }
+  .out { font:11px ui-monospace,monospace; white-space:pre-wrap; max-height:160px; overflow:auto; padding:6px; border-radius:8px; background:rgba(255,255,255,.06); }
+</style>
+<div class="wrap">
+  <div class="head"><span>Web data</span><span class="status" id="status">idle</span></div>
+  <div class="url" id="url"></div>
+  <div class="out" id="out">No data yet.</div>
+</div>
+<script>
+  // Edit this URL (must be HTTPS). The launcher fetches it through the native bridge (CORS-free).
+  var SCRAPE_URL = "https://api.example.com/data";
+  var out = document.getElementById("out");
+  var status = document.getElementById("status");
+  var urlEl = document.getElementById("url");
+  urlEl.textContent = SCRAPE_URL;
+  function load() {
+    status.textContent = "loading"; status.className = "status";
+    launcher.fetch(SCRAPE_URL, { method: "GET" }).then(function(res) {
+      if (!res || res.status < 200 || res.status >= 300) {
+        status.textContent = "error " + (res ? res.status : ""); status.className = "status err";
+        out.textContent = res ? String(res.body).slice(0, 2000) : "no response";
+        return;
+      }
+      status.textContent = "ok"; status.className = "status ok";
+      try { out.textContent = JSON.stringify(JSON.parse(res.body), null, 2).slice(0, 4000); }
+      catch (e) { out.textContent = String(res.body).slice(0, 4000); }
+    }).catch(function(err) {
+      status.textContent = "failed"; status.className = "status err";
+      out.textContent = String(err && err.message ? err.message : err);
+    });
+  }
+  launcher.onready = load;
+  launcher.on("tick", function() { if (window.__scrapeTick === undefined) { window.__scrapeTick = 0; } window.__scrapeTick++; if (window.__scrapeTick % 30 === 0) load(); });
+</script>`;
+
 export const HTML_TEMPLATE_GALLERY: TemplateEntry[] = [
   { id: 'watchlist', name: 'Stock watchlist', description: 'Market quotes with green/red arrows', config: { html: WATCHLIST_TEMPLATE, permissions: 'tick' } },
   { id: 'stats', name: 'System stats', description: 'CPU and memory bars via launcher.getSystemStats()', config: { html: STATS_TEMPLATE, permissions: 'tick,system:read' } },
   { id: 'chart', name: 'Iframe chart', description: 'TradingView embed inside the sandbox', config: { html: IFRAME_TEMPLATE, permissions: 'tick' } },
   { id: 'note', name: 'Markdown note', description: 'Persisted note using launcher.storage', config: { html: MARKDOWN_TEMPLATE, permissions: 'storage' } },
+  { id: 'scrape', name: 'Web scraped data', description: 'Fetch an HTTPS URL through the bridge and render JSON/text (needs network:fetch)', config: { html: SCRAPE_TEMPLATE, permissions: 'tick,network:fetch' } },
 ];

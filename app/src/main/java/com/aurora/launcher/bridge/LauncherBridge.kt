@@ -222,9 +222,7 @@ class LauncherBridge(
             null
         }
         val intent = if (browser != null) {
-            Intent(Intent.ACTION_VIEW, uri)
-                .putExtra("android.support.customtabs.extra.SESSION", null as android.os.IBinder?)
-                .setPackage(browser)
+            Intent(Intent.ACTION_VIEW, uri).setPackage(browser)
         } else {
             Intent(Intent.ACTION_VIEW, uri)
         }

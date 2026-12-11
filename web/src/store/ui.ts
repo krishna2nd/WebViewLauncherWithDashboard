@@ -14,6 +14,7 @@ interface UiState {
   searchQuery: string;
   editMode: boolean;
   taskView: boolean;
+  allAppsOpen: boolean;
   overlay: Overlay;
   contextMenu: ContextMenuState | null;
   settingsOpen: boolean;
@@ -23,6 +24,7 @@ interface UiState {
   setSearch: (open: boolean, query?: string) => void;
   setEditMode: (value: boolean) => void;
   setTaskView: (value: boolean) => void;
+  setAllAppsOpen: (value: boolean) => void;
   setOverlay: (overlay: Overlay) => void;
   setContextMenu: (menu: ContextMenuState | null) => void;
   setSettingsOpen: (open: boolean) => void;
@@ -37,6 +39,7 @@ export const useUi = create<UiState>((set) => ({
   searchQuery: '',
   editMode: false,
   taskView: false,
+  allAppsOpen: false,
   overlay: null,
   contextMenu: null,
   settingsOpen: false,
@@ -46,6 +49,7 @@ export const useUi = create<UiState>((set) => ({
   setSearch: (open, query = '') => set({ searchOpen: open, searchQuery: query }),
   setEditMode: (value) => set({ editMode: value }),
   setTaskView: (value) => set({ taskView: value }),
+  setAllAppsOpen: (value) => set({ allAppsOpen: value }),
   setOverlay: (overlay) => set({ overlay }),
   setContextMenu: (menu) => set({ contextMenu: menu }),
   setSettingsOpen: (open) => set({ settingsOpen: open }),

@@ -26,7 +26,15 @@ export interface WidgetItem {
   span: GridSpan;
 }
 
-export type LayoutItem = AppItem | FolderItem | WidgetItem;
+export interface ShortcutItem {
+  id: string;
+  kind: 'shortcut';
+  target: 'settings' | 'web' | 'allApps';
+  label: string;
+  value?: string;
+}
+
+export type LayoutItem = AppItem | FolderItem | WidgetItem | ShortcutItem;
 
 export interface LayoutPage {
   id: string;
@@ -59,6 +67,7 @@ export type LayoutAction =
   | { type: 'renameFolder'; page: number; id: string; name: string }
   | { type: 'addToDock'; packageName: string }
   | { type: 'removeFromDock'; packageName: string }
+  | { type: 'addShortcut'; page: number; shortcut: Omit<ShortcutItem, 'id' | 'kind'>; index?: number }
   | { type: 'swapPages'; from: number; to: number }
   | { type: 'import'; layout: LayoutState };
 
@@ -281,6 +290,20 @@ export function layoutReducer(state: LayoutState, action: LayoutAction): LayoutS
       if (state.dock.includes(action.packageName) || state.hidden.includes(action.packageName)) return state;
       return { ...state, dock: [...state.dock, action.packageName] };
 
+    case 'addShortcut': {
+      const pages = clonePages(state.pages);
+      let pageIndex = Math.min(Math.max(action.page, 0), pages.length - 1);
+      if (pages.length === 0) {
+        pages.push(createEmptyPage(0));
+        pageIndex = 0;
+      }
+      const page = pages[pageIndex];
+      if (!page) return state;
+      const item: ShortcutItem = { id: createId('shortcut'), kind: 'shortcut', ...action.shortcut };
+      page.items.splice(action.index ?? page.items.length, 0, item);
+      return { ...state, pages };
+    }
+
     case 'removeFromDock':
       return { ...state, dock: state.dock.filter((pkg) => pkg !== action.packageName) };
 
@@ -322,6 +345,15 @@ export function sanitizeLayout(input: unknown): LayoutState {
             kind: 'folder',
             name: typeof item.name === 'string' ? item.name : 'Folder',
             apps: item.apps.filter((pkg): pkg is string => typeof pkg === 'string'),
+          }];
+        }
+        if (item.kind === 'shortcut' && typeof item.label === 'string' && (item.target === 'settings' || item.target === 'web' || item.target === 'allApps')) {
+          return [{
+            id: item.id,
+            kind: 'shortcut',
+            target: item.target,
+            label: item.label,
+            value: typeof item.value === 'string' ? item.value : undefined,
           }];
         }
         if (item.kind === 'widget' && typeof item.widgetId === 'string') {

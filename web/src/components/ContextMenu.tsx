@@ -74,6 +74,15 @@ export function ContextMenu() {
       },
     },
     {
+      label: 'Add to home screen',
+      onSelect: () => {
+        const pageIndex = Math.max(0, useUi.getState().activePage);
+        layout.dispatch({ type: 'addApp', page: pageIndex, packageName: menu.packageName });
+        useUi.getState().toast('Added to home screen');
+        close(null);
+      },
+    },
+    {
       label: 'Hide from launcher',
       onSelect: () => {
         if (item) layout.dispatch({ type: 'remove', page: pageIndex, id: item.id });

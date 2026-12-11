@@ -15,7 +15,7 @@ class SystemStateReceiver : BroadcastReceiver() {
             WifiManager.WIFI_STATE_CHANGED_ACTION,
             WifiManager.NETWORK_STATE_CHANGED_ACTION,
             WifiManager.SCAN_RESULTS_AVAILABLE_ACTION,
-            Intent.ACTION_CONNECTIVITY_CHANGE,
+            android.net.ConnectivityManager.CONNECTIVITY_ACTION,
             -> LauncherEvents.wifiChanged()
 
             BluetoothAdapter.ACTION_STATE_CHANGED,

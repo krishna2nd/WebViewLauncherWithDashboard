@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- TV banner: 320x180. Simple branded gradient; no text (rendered by launcher). -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#0B1020"
+                android:centerColor="#1B1F3B"
+                android:endColor="#7C5CFF" />
+        </shape>
+    </item>
+    <item android:gravity="center">
+        <shape android:shape="oval">
+            <size android:width="56dp" android:height="56dp" />
+            <solid android:color="#CC7C5CFF" />
+        </shape>
+    </item>
+</layer-list>

@@ -64,6 +64,14 @@ export function BottomBar() {
       <div className="bottombar__actions">
         <button
           type="button"
+          className="bar-button"
+          onClick={() => useUi.getState().setAllAppsOpen(true)}
+          title="All apps"
+        >
+          ◫ <span className="bar-button__label">Apps</span>
+        </button>
+        <button
+          type="button"
           className={`bar-button ${taskView ? 'is-active' : ''}`}
           aria-pressed={taskView}
           onClick={() => setTaskView(!taskView)}
