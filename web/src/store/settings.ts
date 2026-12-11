@@ -37,6 +37,7 @@ export interface Settings {
   wallpaperValue: string;
   blur: number;
   iconSize: number;
+  gridWidth: number;
   gridCols: number;
   gridRows: number;
   /** 0 = off, 0.5 = fast, 1 = normal, 1.5 = slow (duration multiplier). */
@@ -61,9 +62,10 @@ export const DEFAULT_SETTINGS: Settings = {
   wallpaperKind: 'gradient',
   wallpaperValue: 'aurora',
   blur: 18,
-  iconSize: 56,
-  gridCols: 5,
-  gridRows: 4,
+  iconSize: 72,
+  gridWidth: 100,
+  gridCols: 8,
+  gridRows: 3,
   animationSpeed: 1,
   bannerPosition: 'top',
   use24Hour: true,
@@ -93,7 +95,16 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'aurora.settings',
-      version: 1,
+      version: 3,
+      migrate: (persisted: unknown) => {
+        const previous = persisted as Partial<Settings>;
+        const merged = { ...DEFAULT_SETTINGS, ...previous };
+        // Upgrade old default grid/icon values to the TV/desktop-friendly defaults.
+        if (previous.gridCols === 5) merged.gridCols = DEFAULT_SETTINGS.gridCols;
+        if (previous.gridRows === 4) merged.gridRows = DEFAULT_SETTINGS.gridRows;
+        if (previous.iconSize === 56) merged.iconSize = DEFAULT_SETTINGS.iconSize;
+        return merged;
+      }
     },
   ),
 );

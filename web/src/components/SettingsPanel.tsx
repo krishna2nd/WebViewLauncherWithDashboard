@@ -192,6 +192,9 @@ export function SettingsPanel() {
               <Row label="Icon size" hint={`${settings.iconSize}px`}>
                 <input type="range" min={40} max={76} value={settings.iconSize} onChange={(event) => set('iconSize', Number(event.target.value))} />
               </Row>
+              <Row label="Grid width" hint={`${settings.gridWidth}%`}>
+                <input type="range" min={40} max={100} value={settings.gridWidth} onChange={(event) => set('gridWidth', Number(event.target.value))} />
+              </Row>
               <Row label="Grid columns">
                 <input type="number" min={3} max={8} value={settings.gridCols} onChange={(event) => set('gridCols', Number(event.target.value) || 5)} />
               </Row>

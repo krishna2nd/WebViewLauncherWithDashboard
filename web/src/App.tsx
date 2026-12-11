@@ -83,6 +83,8 @@ function useNativeIntegration() {
   const loadApps = useApps((state) => state.load);
   const apps = useApps((state) => state.apps);
   const seeded = useLayout((state) => state.seeded);
+  const hidden = useLayout((state) => state.hidden);
+  const pages = useLayout((state) => state.pages);
   const loadIconsRequested = useRef(false);
 
   useEffect(() => {
@@ -90,10 +92,28 @@ function useNativeIntegration() {
   }, [loadApps]);
 
   useEffect(() => {
-    if (seeded || apps.length === 0 || loadIconsRequested.current) return;
-    loadIconsRequested.current = true;
-    dispatch({ type: 'seed', apps: apps.map((app) => app.packageName), widgetIds: [...SEED_WIDGET_IDS] });
-  }, [apps, dispatch, seeded]);
+    if (apps.length === 0) return;
+    if (!seeded) {
+      if (loadIconsRequested.current) return;
+      loadIconsRequested.current = true;
+      dispatch({ type: 'seed', apps: apps.map((app) => app.packageName), widgetIds: [...SEED_WIDGET_IDS] });
+      return;
+    }
+    // Keep every installed app on the home page by default, including apps
+    // installed after the first run.
+    const placed = new Set<string>();
+    for (const page of pages) {
+      for (const item of page.items) {
+        if (item.kind === 'app') placed.add(item.packageName);
+        if (item.kind === 'folder') item.apps.forEach((pkg) => placed.add(pkg));
+      }
+    }
+    for (const app of apps) {
+      if (!placed.has(app.packageName) && !hidden.includes(app.packageName)) {
+        dispatch({ type: 'addApp', page: 0, packageName: app.packageName });
+      }
+    }
+  }, [apps, dispatch, seeded, hidden, pages]);
 
   useEffect(() => {
     const bridge = getBridge();

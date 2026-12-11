@@ -184,6 +184,7 @@ export function Dashboard() {
   const apps = useApps((state) => state.apps);
   const gridCols = useSettings((state) => state.gridCols);
   const gridRows = useSettings((state) => state.gridRows);
+  const gridWidth = useSettings((state) => state.gridWidth);
   const iconSize = useSettings((state) => state.iconSize);
   const editMode = useUi((state) => state.editMode);
   const setEditMode = useUi((state) => state.setEditMode);
@@ -359,7 +360,7 @@ export function Dashboard() {
               <div
                 ref={index === pageIndex ? focus.containerRef : undefined}
                 className={`grid ${editMode ? 'is-editing' : ''} ${drag?.active ? 'is-dragging' : ''}`}
-                style={{ ['--cols' as string]: gridCols, ['--icon-size' as string]: `${iconSize}px` }}
+                style={{ ['--cols' as string]: gridCols, ['--icon-size' as string]: `${iconSize}px`, maxWidth: `${gridWidth}%`, margin: '0 auto' }}
                 role="group"
                 aria-label="Apps and widgets"
                 tabIndex={-1}

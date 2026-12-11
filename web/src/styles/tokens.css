@@ -20,8 +20,8 @@
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   --radius: 18px;
   --radius-sm: 12px;
-  --topbar-h: 36px;
-  --bottombar-h: 32px;
+  --topbar-h: 40px;
+  --bottombar-h: 36px;
   --banner-h: 30px;
   --ease-spring: cubic-bezier(0.2, 1.1, 0.3, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -126,6 +126,7 @@
 html,
 body,
 #root {
+  width: 100%;
   height: 100%;
   margin: 0;
   overflow: hidden;
