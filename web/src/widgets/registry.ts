@@ -3,12 +3,14 @@ import { clockWidget } from './ClockWidget';
 import { notesWidget } from './NotesWidget';
 import { quickToggleWidget } from './QuickToggleWidget';
 import { systemStatsWidget } from './SystemStatsWidget';
+import { taskManagerWidget } from './TaskManagerWidget';
 import { htmlWidget } from './HtmlWidgetDefinition';
 import type { WidgetDefinition } from './types';
 
 const definitions: WidgetDefinition[] = [
   chartWidget,
   systemStatsWidget,
+  taskManagerWidget,
   clockWidget,
   notesWidget,
   quickToggleWidget,

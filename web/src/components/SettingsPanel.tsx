@@ -201,6 +201,12 @@ export function SettingsPanel() {
               <Row label="Grid rows">
                 <input type="number" min={2} max={7} value={settings.gridRows} onChange={(event) => set('gridRows', Number(event.target.value) || 4)} />
               </Row>
+              <Row label="Grid width (px)" hint={settings.gridWidthPx ? `${settings.gridWidthPx}px` : 'Auto'}>
+                <input type="number" min={0} max={4000} value={settings.gridWidthPx} onChange={(event) => set('gridWidthPx', Number(event.target.value) || 0)} />
+              </Row>
+              <Row label="Grid height (px)" hint={settings.gridHeightPx ? `${settings.gridHeightPx}px` : 'Auto'}>
+                <input type="number" min={0} max={4000} value={settings.gridHeightPx} onChange={(event) => set('gridHeightPx', Number(event.target.value) || 0)} />
+              </Row>
               <Row label="Animation speed" hint={ANIMATION_LABELS[String(settings.animationSpeed)] ?? 'Custom'}>
                 <select value={String(settings.animationSpeed)} onChange={(event) => set('animationSpeed', Number(event.target.value))}>
                   {Object.entries(ANIMATION_LABELS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}

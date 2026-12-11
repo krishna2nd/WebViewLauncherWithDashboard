@@ -185,6 +185,8 @@ export function Dashboard() {
   const gridCols = useSettings((state) => state.gridCols);
   const gridRows = useSettings((state) => state.gridRows);
   const gridWidth = useSettings((state) => state.gridWidth);
+  const gridWidthPx = useSettings((state) => state.gridWidthPx);
+  const gridHeightPx = useSettings((state) => state.gridHeightPx);
   const iconSize = useSettings((state) => state.iconSize);
   const editMode = useUi((state) => state.editMode);
   const setEditMode = useUi((state) => state.setEditMode);
@@ -287,9 +289,9 @@ export function Dashboard() {
     return () => window.removeEventListener('pointerup', finish);
   }, [drag, completeDrag, setDrag]);
 
-  // Trackpad / shift-wheel page switching.
+  // Horizontal wheel/trackpad switches pages; vertical wheel scrolls the grid.
   const onWheel = (event: ReactWheelEvent) => {
-    if (Math.abs(event.deltaX) < Math.abs(event.deltaY) * 0.8) return;
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) return;
     const now = Date.now();
     if (now - scrollLock.current < 450 || Math.abs(event.deltaX) < 24) return;
     scrollLock.current = now;
@@ -327,16 +329,6 @@ export function Dashboard() {
       onPointerUp={onSwipeEnd}
     >
       <div className="dashboard__toolbar">
-        <button
-          type="button"
-          className="search-trigger"
-          onClick={() => useUi.getState().setSearch(true)}
-          aria-label="Search apps"
-        >
-          <span aria-hidden="true">⌕</span>
-          <span>Search apps</span>
-          <kbd>/</kbd>
-        </button>
         <div className="dashboard__toolbar-actions">
           <button type="button" className="icon-button" aria-label="Previous page" onClick={() => goToPage(pageIndex - 1)} disabled={pageIndex === 0}>
             ‹
@@ -360,7 +352,7 @@ export function Dashboard() {
               <div
                 ref={index === pageIndex ? focus.containerRef : undefined}
                 className={`grid ${editMode ? 'is-editing' : ''} ${drag?.active ? 'is-dragging' : ''}`}
-                style={{ ['--cols' as string]: gridCols, ['--icon-size' as string]: `${iconSize}px`, maxWidth: `${gridWidth}%`, margin: '0 auto' }}
+                style={{ ['--cols' as string]: gridCols, ['--icon-size' as string]: `${iconSize}px`, maxWidth: gridWidthPx > 0 ? `${gridWidthPx}px` : `${gridWidth}%`, maxHeight: gridHeightPx > 0 ? `${gridHeightPx}px` : undefined, overflowY: 'auto', margin: '0 auto' }}
                 role="group"
                 aria-label="Apps and widgets"
                 tabIndex={-1}
@@ -585,7 +577,7 @@ export function Dashboard() {
       {editMode ? (
         <div className="edit-toolbar glass" role="toolbar" aria-label="Edit mode">
           <button type="button" className="button button--small" onClick={() => setCatalogOpen((open) => !open)} aria-expanded={catalogOpen}>
-            + Add widget
+            + Widget wizard
           </button>
           <button type="button" className="button button--small" onClick={() => useUi.getState().setSearch(true)}>
             + Add app
@@ -599,7 +591,7 @@ export function Dashboard() {
       {catalogOpen ? (
         <div className="catalog glass" role="dialog" aria-label="Widget catalog">
           <header>
-            <h2>Widgets</h2>
+            <h2>Widget wizard</h2>
             <button type="button" className="icon-button" aria-label="Close widget catalog" onClick={() => setCatalogOpen(false)}>✕</button>
           </header>
           <div className="catalog__grid">

@@ -38,6 +38,8 @@ export interface Settings {
   blur: number;
   iconSize: number;
   gridWidth: number;
+  gridWidthPx: number;
+  gridHeightPx: number;
   gridCols: number;
   gridRows: number;
   /** 0 = off, 0.5 = fast, 1 = normal, 1.5 = slow (duration multiplier). */
@@ -64,6 +66,8 @@ export const DEFAULT_SETTINGS: Settings = {
   blur: 18,
   iconSize: 72,
   gridWidth: 100,
+  gridWidthPx: 0,
+  gridHeightPx: 0,
   gridCols: 8,
   gridRows: 3,
   animationSpeed: 1,
@@ -95,7 +99,7 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'aurora.settings',
-      version: 3,
+      version: 4,
       migrate: (persisted: unknown) => {
         const previous = persisted as Partial<Settings>;
         const merged = { ...DEFAULT_SETTINGS, ...previous };
@@ -103,6 +107,8 @@ export const useSettings = create<SettingsState>()(
         if (previous.gridCols === 5) merged.gridCols = DEFAULT_SETTINGS.gridCols;
         if (previous.gridRows === 4) merged.gridRows = DEFAULT_SETTINGS.gridRows;
         if (previous.iconSize === 56) merged.iconSize = DEFAULT_SETTINGS.iconSize;
+        if (previous.gridWidthPx === undefined) merged.gridWidthPx = DEFAULT_SETTINGS.gridWidthPx;
+        if (previous.gridHeightPx === undefined) merged.gridHeightPx = DEFAULT_SETTINGS.gridHeightPx;
         return merged;
       }
     },

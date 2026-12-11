@@ -7,11 +7,13 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
+import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -153,6 +155,19 @@ class MainActivity : ComponentActivity() {
                     "external_${SystemClock.elapsedRealtime()}",
                 )
                 return true
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                Log.e("AuroraWebView", "onReceivedError ${request.url} code=${error.errorCode} ${error.description}")
+                if (request.isForMainFrame) {
+                    view.postDelayed({
+                        view.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
+                    }, 750)
+                }
+            }
+
+            override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+                Log.e("AuroraWebView", "onReceivedHttpError ${request.url} status=${errorResponse.statusCode}")
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

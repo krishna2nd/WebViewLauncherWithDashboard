@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { getBridge } from '../bridge/NativeBridge';
 import { useApps } from '../store/apps';
 import { useLayout } from '../store/layout';
@@ -12,14 +12,7 @@ export function AllAppsDrawer() {
   const loadIcon = useApps((state) => state.loadIcon);
   const hidden = useLayout((state) => state.hidden);
   const toast = useUi((state) => state.toast);
-  const [query, setQuery] = useState('');
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 40);
-    return () => clearTimeout(timer);
-  }, [open]);
+  const query = '';
 
   const results = useMemo(() => {
     const visible = apps.filter((app) => !hidden.includes(app.packageName));
@@ -51,13 +44,6 @@ export function AllAppsDrawer() {
       <aside className="all-apps glass" role="dialog" aria-modal="true" aria-label="All apps">
         <header className="all-apps__head">
           <h2>All apps</h2>
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter apps"
-            aria-label="Filter apps"
-          />
           <button type="button" className="icon-button" aria-label="Close all apps" onClick={() => setOpen(false)}>✕</button>
         </header>
         <div className="all-apps__grid">
